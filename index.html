@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOTOR CLINIC - Sistema Hospitalar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 1);
+        }
+
+        .active-client {
+            border-left: 4px solid #3b82f6 !important;
+            background-color: #eff6ff !important;
+        }
+
+        .record-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Nav -->
+    <nav class="bg-slate-900 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-microchip text-blue-400 text-2xl"></i>
+                <span class="text-xl font-bold tracking-tight">MOTOR <span class="text-blue-400">CLINIC</span></span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="current-date" class="hidden md:block text-sm text-slate-400"></span>
+                <div class="relative group">
+                    <button class="bg-slate-600 hover:bg-slate-500 px-4 py-2 rounded-lg transition text-sm font-semibold flex items-center">
+                        <i class="fas fa-edit mr-2"></i>Editar
+                    </button>
+                    <div class="absolute right-0 hidden group-hover:block bg-white shadow-lg rounded-lg mt-1 z-50 w-48">
+                        <button onclick="openManageModal('laboratorios')" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition border-b border-slate-100 text-slate-700 font-semibold text-sm flex items-center">
+                            <i class="fas fa-flask mr-2 text-purple-600"></i> Laboratórios
+                        </button>
+                        <button onclick="openManageModal('unidades')" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition text-slate-700 font-semibold text-sm flex items-center">
+                            <i class="fas fa-hospital mr-2 text-blue-600"></i> Unidades
+                        </button>
+                        <button onclick="openSegurosManageModal()" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition text-slate-700 font-semibold text-sm flex items-center">
+                            <i class="fas fa-shield-alt mr-2 text-green-600"></i> Seguros
+                        </button>
+                    </div>
+                </div>
+                <button onclick="openAppointmentModal()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg transition text-sm font-semibold">
+                    <i class="fas fa-calendar-plus mr-2"></i>Novo Agendamento
+                </button>
+                <button onclick="openClientModal()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg transition text-sm font-semibold">
+                    <i class="fas fa-plus mr-2"></i>Novo Paciente
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 md:p-8">
+        
+        <!-- Search Bar -->
+        <div class="mb-8 max-w-2xl mx-auto">
+            <div class="relative">
+                <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="search-input" onkeyup="searchClients()" placeholder="Pesquisar paciente pelo nome..." 
+                    class="w-full pl-12 pr-4 py-4 rounded-2xl border border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-400 focus:outline-none text-lg transition">
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- List of Clients -->
+            <div class="lg:col-span-4 space-y-4">
+                <h2 class="text-lg font-bold text-slate-600 px-2 flex justify-between items-center">
+                    <span>Pacientes Registados</span>
+                    <span id="count-badge" class="bg-slate-200 text-slate-700 px-2 py-1 rounded text-xs">0</span>
+                </h2>
+                <div id="client-list" class="space-y-3 max-h-[70vh] overflow-y-auto custom-scrollbar pr-2">
+                    <div class="text-center py-10 text-slate-400 italic text-sm">Nenhum paciente registado.</div>
+                </div>
+            </div>
+
+            <!-- Client Details View -->
+            <div class="lg:col-span-8">
+                <div id="client-detail-view" class="hidden glass-card rounded-2xl shadow-sm p-6 min-h-[600px] relative transition-all duration-300">
+                    <div id="detail-content"></div>
+                </div>
+                <div id="empty-state" class="glass-card rounded-2xl shadow-sm p-12 text-center flex flex-col items-center justify-center h-full min-h-[400px]">
+                    <i class="fas fa-user-injured text-slate-200 text-7xl mb-4"></i>
+                    <h3 class="text-xl font-semibold text-slate-500">Seleciona um paciente</h3>
+                    <p class="text-slate-400">Pesquisa ou clica num paciente à esquerda.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Client (Add/Edit) -->
+    <div id="modal-client" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-[100] p-4" onclick="closeModalOnBackgroundClick(event, 'modal-client')">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-slate-900 p-4 text-white flex justify-between items-center">
+                <h3 id="client-modal-title" class="font-bold">Paciente</h3>
+                <button onclick="closeModal('modal-client')"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="client-form" class="p-6 space-y-4">
+                <input type="hidden" id="edit-client-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nome Completo</label>
+                    <input type="text" id="client-name" required class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Data de Nascimento</label>
+                    <input type="date" id="client-dob" required class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Manage (Laboratories/Units) -->
+    <div id="modal-manage" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-[100] p-4" onclick="closeModalOnBackgroundClick(event, 'modal-manage')">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onclick="event.stopPropagation()">
+            <div id="manage-header" class="bg-purple-600 p-4 text-white flex justify-between items-center">
+                <h3 id="manage-title" class="font-bold">Gerir Laboratórios</h3>
+                <button onclick="closeModal('modal-manage')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="space-y-3 mb-6 max-h-96 overflow-y-auto custom-scrollbar">
+                    <div id="manage-list"></div>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="new-item-input" placeholder="Nome" class="flex-1 border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-purple-400 outline-none text-sm">
+                    <button onclick="addItem()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition font-semibold text-sm">
+                        <i class="fas fa-plus mr-1"></i> Adicionar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Record (Add/Edit/View) -->
+    <div id="modal-record" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-[100] p-4" onclick="closeModalOnBackgroundClick(event, 'modal-record')">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden" onclick="event.stopPropagation()">
+            <div id="record-header" class="p-4 text-white flex justify-between items-center">
+                <h3 id="record-modal-title" class="font-bold">Detalhes do Registo</h3>
+                <button onclick="closeModal('modal-record')"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="record-form" class="p-6 space-y-4">
+                <input type="hidden" id="record-id">
+                <input type="hidden" id="record-type">
+                <input type="hidden" id="record-client-id">
+                <div>
+                    <label id="label-record-title" class="block text-xs font-bold text-slate-500 uppercase mb-1">Título</label>
+                    <input type="text" id="record-title" required class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Descrição</label>
+                    <textarea id="record-desc" rows="8" required class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none custom-scrollbar"></textarea>
+                </div>
+                <div id="record-date-field" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Data da Consulta</label>
+                    <input type="date" id="record-appointment-date" class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none">
+                </div>
+                <div id="record-urgency-field" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Urgência</label>
+                    <select id="record-urgency" class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none">
+                        <option value="normal">Normal</option>
+                        <option value="urgente">Urgente</option>
+                        <option value="baixa">Baixa</option>
+                    </select>
+                </div>
+                <div id="record-laboratory-field" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Laboratório</label>
+                    <select id="record-laboratory" class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none">
+                        <option value="">Selecionar laboratório...</option>
+                    </select>
+                </div>
+                <div id="record-doctor-field" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Médico</label>
+                    <input type="text" id="record-doctor" placeholder="Nome do médico que passou" class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 outline-none">
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" id="btn-delete-record" class="hidden bg-red-100 text-red-600 px-4 py-2 rounded-lg font-bold hover:bg-red-200 transition">
+                        Eliminar Registo
+                    </button>
+                    <button type="submit" class="flex-1 bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition shadow-lg">
+                        Guardar Alterações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Appointment (Add/Edit) -->
+    <div id="modal-appointment" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-[100] p-4" onclick="closeModalOnBackgroundClick(event, 'modal-appointment')">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-slate-900 p-4 text-white flex justify-between items-center">
+                <h3 id="appointment-modal-title" class="font-bold">Agendamento</h3>
+                <button onclick="closeModal('modal-appointment')"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="appointment-form" class="p-6 space-y-4">
+                <input type="hidden" id="appointment-id">
+                <input type="hidden" id="appointment-original-client">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Paciente</label>
+                    <select id="appointment-client" required class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-400 outline-none"></select>
+                    <p id="appointment-empty" class="hidden text-xs text-red-500 mt-1">Adicione um paciente antes de agendar.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Data</label>
+                        <input type="date" id="appointment-date" required class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Consulta</label>
+                        <select id="appointment-urgency" class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-400 outline-none">
+                            <option value="normal">Normal</option>
+                            <option value="urgente">Urgente</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Unidade</label>
+                    <select id="appointment-unit" class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-400 outline-none">
+                        <option value="">Selecionar unidade...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Seguros</label>
+                    <select id="appointment-seguros" class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-400 outline-none">
+                        <option value="">Selecionar seguro...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Causa / Descrição</label>
+                    <textarea id="appointment-desc" rows="4" required class="w-full border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-400 outline-none custom-scrollbar"></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" id="btn-delete-appointment" class="hidden bg-red-100 text-red-600 px-4 py-2 rounded-lg font-bold hover:bg-red-200 transition">
+                        Eliminar Agendamento
+                    </button>
+                    <button type="submit" class="flex-1 bg-emerald-600 text-white font-bold py-3 rounded-lg hover:bg-emerald-700 transition shadow-lg">
+                        Guardar Agendamento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Seguros (Add/Edit/Delete) -->
+    <div id="modal-seguros" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-[100] p-4" onclick="closeModalOnBackgroundClick(event, 'modal-seguros')">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-green-600 p-4 text-white flex justify-between items-center">
+                <h3 id="seguros-modal-title" class="font-bold">Gerir Seguros Globais</h3>
+                <button onclick="closeModal('modal-seguros')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="space-y-3 mb-6 max-h-96 overflow-y-auto custom-scrollbar">
+                    <div id="seguros-list"></div>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="new-seguro-input" placeholder="Nome do Seguro" class="flex-1 border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-green-400 outline-none text-sm">
+                    <button onclick="addGlobalSeguro()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition font-semibold text-sm">
+                        <i class="fas fa-plus mr-1"></i> Adicionar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        const STORAGE_KEY = 'motor_clinic_data_v1';
+        const LABORATORIES_KEY = 'motor_clinic_laboratories_v1';
+        const UNITS_KEY = 'motor_clinic_units_v1';
+        const SEGUROS_KEY = 'motor_clinic_seguros_v1';
+        let clients = (JSON.parse(localStorage.getItem(STORAGE_KEY)) || []).map(ensureClientShape);
+        let laboratories = JSON.parse(localStorage.getItem(LABORATORIES_KEY)) || [];
+        let units = JSON.parse(localStorage.getItem(UNITS_KEY)) || [];
+        let seguros = JSON.parse(localStorage.getItem(SEGUROS_KEY)) || [];
+        let selectedClientId = null;
+        let currentManageType = null;
+        const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
+
+        // --- Core Persistence ---
+        function triggerAutoSave() {
+            clients = clients.map(ensureClientShape);
+            pruneOldCompletedAppointments();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+            localStorage.setItem(SEGUROS_KEY, JSON.stringify(seguros));
+            renderClients();
+            if (selectedClientId) renderDetails(selectedClientId);
+            updateAppointmentClientOptions(document.getElementById('appointment-client') ? document.getElementById('appointment-client').value : null);
+        }
+
+        // --- Modal Helpers ---
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function closeModalOnBackgroundClick(event, modalId) {
+            if (event.target.id === modalId) {
+                closeModal(modalId);
+            }
+        }
+
+        // --- Laboratories Functions ---
+        function openLaboratoriesModal() {
+            renderLaboratoriesList();
+            openModal('modal-laboratories');
+        }
+
+        function renderLaboratoriesList() {
+            const listEl = document.getElementById('laboratories-list');
+            listEl.innerHTML = '';
+
+            if (laboratories.length === 0) {
+                listEl.innerHTML = '<div class="text-center py-6 text-slate-400 italic text-sm">Nenhum laboratório registado.</div>';
+                return;
+            }
+
+            laboratories.forEach((lab, index) => {
+                const div = document.createElement('div');
+                div.className = 'p-4 bg-slate-50 border border-slate-200 rounded-lg flex justify-between items-center';
+                div.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-flask text-purple-600 text-lg"></i>
+                        <span class="font-semibold text-slate-700">${lab}</span>
+                    </div>
+                    <button onclick="deleteLaboratory(${index})" class="text-red-600 hover:text-red-700 transition text-sm font-semibold">
+                        <i class="fas fa-trash mr-1"></i> Eliminar
+                    </button>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function addLaboratory() {
+            const input = document.getElementById('new-laboratory-input');
+            const name = input.value.trim();
+
+            if (!name) {
+                alert('Preencha o nome do laboratório.');
+                return;
+            }
+
+            if (laboratories.includes(name)) {
+                alert('Este laboratório já existe.');
+                return;
+            }
+
+            laboratories.push(name);
+            localStorage.setItem(LABORATORIES_KEY, JSON.stringify(laboratories));
+            input.value = '';
+            renderLaboratoriesList();
+            updateLaboratorySelect();
+        }
+
+        function deleteLaboratory(index) {
+            if (confirm('Eliminar este laboratório?')) {
+                laboratories.splice(index, 1);
+                localStorage.setItem(LABORATORIES_KEY, JSON.stringify(laboratories));
+                renderLaboratoriesList();
+                updateLaboratorySelect();
+            }
+        }
+
+        function updateLaboratorySelect() {
+            const select = document.getElementById('record-laboratory');
+            if (!select) return;
+
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">Selecionar laboratório...</option>';
+            
+            laboratories.forEach(lab => {
+                const opt = document.createElement('option');
+                opt.value = lab;
+                opt.textContent = lab;
+                select.appendChild(opt);
+            });
+
+            select.value = currentValue;
+        }
+
+        // --- Manage Modal (Generic for Labs and Units) ---
+        function openManageModal(type) {
+            currentManageType = type;
+            const header = document.getElementById('manage-header');
+            const title = document.getElementById('manage-title');
+            const icon = type === 'laboratorios' ? 'flask' : 'hospital';
+            const color = type === 'laboratorios' ? 'bg-purple-600' : 'bg-blue-600';
+            const labelText = type === 'laboratorios' ? 'Laboratórios' : 'Unidades';
+            
+            header.className = `p-4 text-white flex justify-between items-center ${color}`;
+            title.innerText = `Gerir ${labelText}`;
+            
+            document.getElementById('new-item-input').placeholder = `Nome da ${type === 'laboratorios' ? 'laboratório' : 'unidade'}`;
+            
+            renderManageList();
+            openModal('modal-manage');
+        }
+
+        function renderManageList() {
+            const listEl = document.getElementById('manage-list');
+            listEl.innerHTML = '';
+            
+            const data = currentManageType === 'laboratorios' ? laboratories : units;
+            const icon = currentManageType === 'laboratorios' ? 'flask' : 'hospital';
+            const iconColor = currentManageType === 'laboratorios' ? 'text-purple-600' : 'text-blue-600';
+
+            if (data.length === 0) {
+                listEl.innerHTML = '<div class="text-center py-6 text-slate-400 italic text-sm">Nenhum item registado.</div>';
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'p-4 bg-slate-50 border border-slate-200 rounded-lg flex justify-between items-center';
+                div.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-${icon} ${iconColor} text-lg"></i>
+                        <span class="font-semibold text-slate-700">${item}</span>
+                    </div>
+                    <button onclick="deleteItem(${index})" class="text-red-600 hover:text-red-700 transition text-sm font-semibold">
+                        <i class="fas fa-trash mr-1"></i> Eliminar
+                    </button>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function addItem() {
+            const input = document.getElementById('new-item-input');
+            const name = input.value.trim();
+
+            if (!name) {
+                alert('Preencha o nome.');
+                return;
+            }
+
+            const data = currentManageType === 'laboratorios' ? laboratories : units;
+            const storageKey = currentManageType === 'laboratorios' ? LABORATORIES_KEY : UNITS_KEY;
+
+            if (data.includes(name)) {
+                alert('Este item já existe.');
+                return;
+            }
+
+            data.push(name);
+            localStorage.setItem(storageKey, JSON.stringify(data));
+            input.value = '';
+            renderManageList();
+            updateUnitSelect();
+            updateLaboratorySelect();
+        }
+
+        function deleteItem(index) {
+            if (confirm(`Eliminar este item?`)) {
+                const data = currentManageType === 'laboratorios' ? laboratories : units;
+                const storageKey = currentManageType === 'laboratorios' ? LABORATORIES_KEY : UNITS_KEY;
+                
+                data.splice(index, 1);
+                localStorage.setItem(storageKey, JSON.stringify(data));
+                renderManageList();
+                updateUnitSelect();
+                updateLaboratorySelect();
+            }
+        }
+
+        function updateUnitSelect() {
+            const select = document.getElementById('appointment-unit');
+            if (!select) return;
+
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">Selecionar unidade...</option>';
+            
+            units.forEach(unit => {
+                const opt = document.createElement('option');
+                opt.value = unit;
+                opt.textContent = unit;
+                select.appendChild(opt);
+            });
+
+            select.value = currentValue;
+        }
+
+        function updateSegurosSelect(selectedSeguros = []) {
+            const select = document.getElementById('appointment-seguros');
+            select.innerHTML = '';
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = 'Selecionar seguro...';
+            select.appendChild(defaultOpt);
+            if (seguros.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Nenhum seguro disponível. Adicione seguros no menu Editar > Seguros.';
+                opt.disabled = true;
+                select.appendChild(opt);
+                return;
+            }
+            seguros.forEach(seguro => {
+                const opt = document.createElement('option');
+                opt.value = seguro;
+                opt.textContent = seguro;
+                select.appendChild(opt);
+            });
+            select.value = selectedSeguros.length > 0 ? selectedSeguros[0] : '';
+        }
+
+        function updateAppointmentClientOptions(selectedId = null) {
+            const select = document.getElementById('appointment-client');
+            const emptyNotice = document.getElementById('appointment-empty');
+            select.innerHTML = '';
+
+            if (!clients.length) {
+                emptyNotice.classList.remove('hidden');
+                select.disabled = true;
+                return;
+            }
+
+            emptyNotice.classList.add('hidden');
+            select.disabled = false;
+            clients.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.name;
+                if (selectedId && String(selectedId) === String(c.id)) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '---';
+            return new Date(dateStr).toLocaleDateString('pt-PT');
+        }
+
+        function ensureClientShape(client) {
+            if (!client.records) {
+                client.records = { receitas: [], exames: [], notas: [] };
+            }
+            if (!client.records.receitas) client.records.receitas = [];
+            if (!client.records.exames) client.records.exames = [];
+            if (!client.records.notas) client.records.notas = [];
+            client.appointments = (client.appointments || []).map(ensureAppointmentShape);
+            return client;
+        }
+
+        function ensureAppointmentShape(appt) {
+            return {
+                ...appt,
+                completed: Boolean(appt && appt.completed),
+                completedAt: appt && appt.completedAt ? appt.completedAt : null,
+                seguros: appt && appt.seguros ? appt.seguros : []
+            };
+        }
+
+        function pruneOldCompletedAppointments() {
+            const cutoff = Date.now() - TEN_DAYS_MS;
+            clients.forEach(c => {
+                ensureClientShape(c);
+                c.appointments = c.appointments.filter(a => {
+                    if (!a.completed || !a.completedAt) return true;
+                    return new Date(a.completedAt).getTime() >= cutoff;
+                });
+            });
+        }
+
+        // --- Client Operations ---
+        function openClientModal(clientId = null) {
+            const form = document.getElementById('client-form');
+            const title = document.getElementById('client-modal-title');
+            form.reset();
+            
+            if (clientId) {
+                const client = clients.find(c => String(c.id) === String(clientId));
+                if (client) {
+                    title.innerText = "Editar Dados do Paciente";
+                    document.getElementById('edit-client-id').value = client.id;
+                    document.getElementById('client-name').value = client.name;
+                    document.getElementById('client-dob').value = client.dob;
+                }
+            } else {
+                title.innerText = "Novo Paciente";
+                document.getElementById('edit-client-id').value = "";
+            }
+            openModal('modal-client');
+        }
+
+        document.getElementById('client-form').onsubmit = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-client-id').value;
+            const name = document.getElementById('client-name').value.trim();
+            const dob = document.getElementById('client-dob').value;
+
+            if (id) {
+                const index = clients.findIndex(c => String(c.id) === String(id));
+                if (index !== -1) {
+                    clients[index].name = name;
+                    clients[index].dob = dob;
+                }
+            } else {
+                const newId = Date.now();
+                const newClient = {
+                    id: newId,
+                    name, dob,
+                    records: { receitas: [], exames: [], notas: [] },
+                    appointments: [],
+                    createdAt: new Date().toISOString()
+                };
+                clients.push(newClient);
+                selectedClientId = newId;
+            }
+            closeModal('modal-client');
+            triggerAutoSave();
+        };
+
+        // FUNÇÃO ELIMINAR PACIENTE CORRIGIDA
+        function deleteClient(event, id) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation(); // Impede que o clique dispare outros eventos
+            }
+            
+            if (confirm('Atenção: Eliminar este paciente apagará permanentemente todo o seu historial. Continuar?')) {
+                // Filtragem robusta
+                const initialLength = clients.length;
+                clients = clients.filter(c => String(c.id) !== String(id));
+                
+                if (clients.length < initialLength) {
+                    selectedClientId = null;
+                    document.getElementById('client-detail-view').classList.add('hidden');
+                    document.getElementById('empty-state').classList.remove('hidden');
+                    triggerAutoSave();
+                }
+            }
+        }
+
+        // --- Appointment Operations ---
+        function openAppointmentModal(clientId = null, appointmentId = null) {
+            document.getElementById('appointment-form').reset();
+            document.getElementById('appointment-id').value = appointmentId || '';
+            document.getElementById('appointment-original-client').value = clientId || '';
+            document.getElementById('btn-delete-appointment').classList.add('hidden');
+
+            updateAppointmentClientOptions(clientId || (clients[0] ? clients[0].id : null));
+            updateUnitSelect();
+            updateSegurosSelect(appointmentId ? (clients.find(c => String(c.id) === String(clientId))?.appointments?.find(a => String(a.id) === String(appointmentId))?.seguros || []) : []);
+
+            if (appointmentId && clientId) {
+                const client = clients.find(c => String(c.id) === String(clientId));
+                if (client && client.appointments) {
+                    const appt = client.appointments.find(a => String(a.id) === String(appointmentId));
+                    if (appt) {
+                        document.getElementById('appointment-modal-title').innerText = 'Editar Agendamento';
+                        document.getElementById('appointment-date').value = appt.date || '';
+                        document.getElementById('appointment-desc').value = appt.desc || '';
+                        document.getElementById('appointment-urgency').value = appt.urgency || 'normal';
+                        document.getElementById('appointment-unit').value = appt.unit || '';
+                        document.getElementById('appointment-client').value = appt.clientId;
+                        document.getElementById('btn-delete-appointment').classList.remove('hidden');
+                    }
+                }
+            } else {
+                document.getElementById('appointment-modal-title').innerText = 'Novo Agendamento';
+            }
+
+            openModal('modal-appointment');
+        }
+
+        function saveAppointment(e) {
+            if (e) e.preventDefault();
+
+            const apptId = document.getElementById('appointment-id').value;
+            const originalClientId = document.getElementById('appointment-original-client').value;
+            const clientId = document.getElementById('appointment-client').value;
+            const date = document.getElementById('appointment-date').value;
+            const desc = document.getElementById('appointment-desc').value.trim();
+            const urgency = document.getElementById('appointment-urgency').value || 'normal';
+            const unit = document.getElementById('appointment-unit').value || '';
+
+            // Collect selected seguros
+            const selectedSeguros = [];
+            const segurosValue = document.getElementById('appointment-seguros').value;
+            if (segurosValue) {
+                selectedSeguros.push(segurosValue);
+            }
+
+            if (!clientId) {
+                alert('Selecione um paciente.');
+                return;
+            }
+            if (!date) {
+                alert('Defina a data do agendamento.');
+                return;
+            }
+            if (!desc) {
+                alert('Preencha a descrição.');
+                return;
+            }
+
+            const targetClient = clients.find(c => String(c.id) === String(clientId));
+            if (!targetClient) {
+                alert('Paciente não encontrado.');
+                return;
+            }
+            ensureClientShape(targetClient);
+
+            if (apptId) {
+                const currentClient = clients.find(c => String(c.id) === String(originalClientId)) || targetClient;
+                ensureClientShape(currentClient);
+
+                const existingIndex = currentClient.appointments.findIndex(a => String(a.id) === String(apptId));
+
+                if (String(originalClientId) !== String(clientId) && existingIndex !== -1) {
+                    const moved = currentClient.appointments.splice(existingIndex, 1)[0];
+                    moved.clientId = clientId;
+                    moved.date = date;
+                    moved.desc = desc;
+                    moved.urgency = urgency;
+                    moved.unit = unit;
+                    moved.seguros = selectedSeguros;
+                    targetClient.appointments.unshift(moved);
+                } else if (existingIndex !== -1) {
+                    currentClient.appointments[existingIndex].date = date;
+                    currentClient.appointments[existingIndex].desc = desc;
+                    currentClient.appointments[existingIndex].urgency = urgency;
+                    currentClient.appointments[existingIndex].unit = unit;
+                    currentClient.appointments[existingIndex].clientId = clientId;
+                    currentClient.appointments[existingIndex].seguros = selectedSeguros;
+                }
+            } else {
+                const newAppt = {
+                    id: Date.now(),
+                    clientId,
+                    date,
+                    desc,
+                    urgency,
+                    unit,
+                    seguros: selectedSeguros,
+                    completed: false,
+                    completedAt: null,
+                    createdAt: new Date().toISOString()
+                };
+                targetClient.appointments.unshift(newAppt);
+            }
+
+            closeModal('modal-appointment');
+            triggerAutoSave();
+        }
+
+        function deleteAppointment(clientId, appointmentId) {
+            const client = clients.find(c => String(c.id) === String(clientId));
+            if (!client || !client.appointments) return;
+
+            if (confirm('Eliminar este agendamento?')) {
+                const before = client.appointments.length;
+                client.appointments = client.appointments.filter(a => String(a.id) !== String(appointmentId));
+                if (client.appointments.length < before) {
+                    closeModal('modal-appointment');
+                    triggerAutoSave();
+                }
+            }
+        }
+
+        function toggleAppointmentCompletion(clientId, appointmentId) {
+            const client = clients.find(c => String(c.id) === String(clientId));
+            if (!client || !client.appointments) return;
+
+            const appt = client.appointments.find(a => String(a.id) === String(appointmentId));
+            if (!appt) return;
+
+            if (appt.completed) {
+                appt.completed = false;
+                appt.completedAt = null;
+            } else {
+                appt.completed = true;
+                appt.completedAt = new Date().toISOString();
+            }
+
+            triggerAutoSave();
+        }
+
+        // --- Seguros Operations ---
+        function openSegurosManageModal() {
+            renderGlobalSegurosList();
+            openModal('modal-seguros');
+        }
+
+        function renderGlobalSegurosList() {
+            const listEl = document.getElementById('seguros-list');
+            listEl.innerHTML = '';
+
+            if (seguros.length === 0) {
+                listEl.innerHTML = '<div class="text-center py-6 text-slate-400 italic text-sm">Nenhum seguro registado.</div>';
+                return;
+            }
+
+            seguros.forEach((seguro, index) => {
+                const div = document.createElement('div');
+                div.className = 'p-4 bg-slate-50 border border-slate-200 rounded-lg flex justify-between items-center';
+                div.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-shield-alt text-green-600 text-lg"></i>
+                        <span class="font-semibold text-slate-700">${seguro}</span>
+                    </div>
+                    <button onclick="deleteGlobalSeguro(${index})" class="text-red-600 hover:text-red-700 transition text-sm font-semibold">
+                        <i class="fas fa-trash mr-1"></i> Eliminar
+                    </button>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function addGlobalSeguro() {
+            const input = document.getElementById('new-seguro-input');
+            const name = input.value.trim();
+
+            if (!name) {
+                alert('Preencha o nome do seguro.');
+                return;
+            }
+
+            if (seguros.includes(name)) {
+                alert('Este seguro já existe.');
+                return;
+            }
+
+            seguros.push(name);
+            input.value = '';
+            renderGlobalSegurosList();
+            triggerAutoSave();
+        }
+
+        function deleteGlobalSeguro(index) {
+            if (confirm('Eliminar este seguro? Todas as associações serão removidas.')) {
+                const seguroName = seguros[index];
+                seguros.splice(index, 1);
+                
+                // Remove from all appointments
+                clients.forEach(client => {
+                    if (client.appointments) {
+                        client.appointments.forEach(appt => {
+                            if (appt.seguros) {
+                                appt.seguros = appt.seguros.filter(s => s !== seguroName);
+                            }
+                        });
+                    }
+                });
+                
+                renderGlobalSegurosList();
+                triggerAutoSave();
+            }
+        }
+
+        // --- Record Operations ---
+        function openRecordModal(type, clientId, recordId = null) {
+            const config = {
+                'receitas': { title: 'Receita Médica', label: 'Medicamento / Dosagem', color: 'bg-emerald-600' },
+                'exames': { title: 'Registo de Exame', label: 'Tipo de Exame', color: 'bg-amber-500' },
+                'notas': { title: 'Nota Clínica', label: 'Assunto', color: 'bg-indigo-600' }
+            };
+            
+            const header = document.getElementById('record-header');
+            const modalTitle = document.getElementById('record-modal-title');
+            const labelTitle = document.getElementById('label-record-title');
+            const btnDelete = document.getElementById('btn-delete-record');
+            const labField = document.getElementById('record-laboratory-field');
+            
+            header.className = `p-4 text-white flex justify-between items-center ${config[type].color}`;
+            modalTitle.innerText = config[type].title;
+            labelTitle.innerText = config[type].label;
+            
+            // Mostrar campo de laboratório apenas para exames
+            if (labField) {
+                if (type === 'exames') {
+                    labField.classList.remove('hidden');
+                    updateLaboratorySelect();
+                } else {
+                    labField.classList.add('hidden');
+                }
+            }
+            const doctorField = document.getElementById('record-doctor-field');
+            if (doctorField) {
+                if (type === 'receitas' || type === 'exames') {
+                    doctorField.classList.remove('hidden');
+                } else {
+                    doctorField.classList.add('hidden');
+                }
+            }
+            
+            document.getElementById('record-type').value = type;
+            document.getElementById('record-client-id').value = clientId;
+            document.getElementById('record-id').value = recordId || "";
+
+            if (recordId) {
+                const client = clients.find(c => String(c.id) === String(clientId));
+                if (client) {
+                    const record = client.records[type].find(r => String(r.id) === String(recordId));
+                    if (record) {
+                        document.getElementById('record-title').value = record.title;
+                        document.getElementById('record-desc').value = record.desc;
+                        if (type === 'exames' && record.laboratory) {
+                            document.getElementById('record-laboratory').value = record.laboratory;
+                        }
+                        if (type === 'receitas' || type === 'exames') {
+                            document.getElementById('record-doctor').value = record.doctor || '';
+                        } else {
+                            const docInput = document.getElementById('record-doctor');
+                            if (docInput) docInput.value = '';
+                        }
+                        
+                        btnDelete.classList.remove('hidden');
+                        // Remove evento anterior se existir
+                        btnDelete.onclick = null;
+                        btnDelete.removeAttribute('data-setup');
+                        
+                        // Adiciona novo evento
+                        btnDelete.onclick = function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleDeleteRecord(type, clientId, recordId);
+                        };
+                    }
+                }
+            } else {
+                document.getElementById('record-title').value = "";
+                document.getElementById('record-desc').value = "";
+                if (type === 'exames') {
+                    document.getElementById('record-laboratory').value = "";
+                }
+                const docInputNew = document.getElementById('record-doctor');
+                if (docInputNew) docInputNew.value = '';
+                
+                btnDelete.classList.add('hidden');
+            }
+            
+            openModal('modal-record');
+        }
+
+        // FUNÇÃO ELIMINAR REGISTO CORRIGIDA
+        function handleDeleteRecord(type, clientId, recordId) {
+            if(confirm("Deseja eliminar este registo?")) {
+                const clientIndex = clients.findIndex(cl => String(cl.id) === String(clientId));
+                if (clientIndex !== -1 && clients[clientIndex].records[type]) {
+                    const initialLength = clients[clientIndex].records[type].length;
+                    clients[clientIndex].records[type] = clients[clientIndex].records[type].filter(r => String(r.id) !== String(recordId));
+                    
+                    // Verificar se o registo foi realmente eliminado
+                    if (clients[clientIndex].records[type].length < initialLength) {
+                        closeModal('modal-record');
+                        triggerAutoSave();
+                    } else {
+                        alert('Erro: Não foi possível eliminar o registo.');
+                    }
+                } else {
+                    alert('Erro: Cliente ou tipo de registo não encontrado.');
+                }
+            }
+        }
+
+        function saveRecord(e) {
+            if (e) {
+                e.preventDefault();
+            }
+            
+            const type = document.getElementById('record-type').value;
+            const clientId = document.getElementById('record-client-id').value;
+            const recordId = document.getElementById('record-id').value;
+            const client = clients.find(c => String(c.id) === String(clientId));
+
+            if (!client) {
+                alert('Erro: Cliente não encontrado.');
+                return;
+            }
+
+            const titleVal = document.getElementById('record-title').value.trim();
+            const descVal = document.getElementById('record-desc').value.trim();
+            const laboratoryVal = type === 'exames' ? document.getElementById('record-laboratory').value : '';
+            const doctorVal = (type === 'receitas' || type === 'exames') ? document.getElementById('record-doctor').value.trim() : '';
+            
+            // Validações básicas
+            if (!titleVal) {
+                alert('Por favor, preencha o título.');
+                return;
+            }
+            if (!descVal) {
+                alert('Por favor, preencha a descrição.');
+                return;
+            }
+
+            try {
+                if (recordId) {
+                    const record = client.records[type].find(r => String(r.id) === String(recordId));
+                    if (record) {
+                        record.title = titleVal;
+                        record.desc = descVal;
+                        if (type === 'exames') {
+                            record.laboratory = laboratoryVal;
+                        }
+                        if (type === 'receitas' || type === 'exames') {
+                            record.doctor = doctorVal || '';
+                        } else {
+                            if (record.doctor) delete record.doctor;
+                        }
+                    }
+                } else {
+                    const newRecord = {
+                        id: Date.now(),
+                        title: titleVal,
+                        desc: descVal,
+                        date: new Date().toISOString()
+                    };
+                    
+                    if (type === 'exames') {
+                        newRecord.laboratory = laboratoryVal;
+                    }
+                    if (type === 'receitas' || type === 'exames') {
+                        newRecord.doctor = doctorVal || '';
+                    }
+                    
+                    client.records[type].unshift(newRecord);
+                }
+
+                closeModal('modal-record');
+                triggerAutoSave();
+            } catch (error) {
+                alert('Erro ao guardar: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // --- Rendering ---
+        function searchClients() {
+            renderClients(document.getElementById('search-input').value.toLowerCase());
+        }
+
+        function renderClients(filter = '') {
+            const listEl = document.getElementById('client-list');
+            const countEl = document.getElementById('count-badge');
+            listEl.innerHTML = '';
+
+            clients = clients.map(ensureClientShape);
+
+            const filtered = clients.filter(c => c.name.toLowerCase().includes(filter));
+            countEl.innerText = filtered.length;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-10 text-slate-400 italic text-sm">Nenhum paciente encontrado.</div>`;
+                return;
+            }
+
+            filtered.sort((a, b) => b.id - a.id).forEach(client => {
+                const isActive = String(selectedClientId) === String(client.id);
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-xl cursor-pointer transition flex justify-between items-center border ${isActive ? 'active-client border-blue-200 shadow-sm' : 'bg-white hover:bg-slate-50 border-slate-200'}`;
+                div.onclick = () => renderDetails(client.id);
+                
+                div.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-full ${isActive ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'} flex items-center justify-center font-bold">
+                            ${client.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div class="overflow-hidden">
+                            <div class="font-bold truncate ${isActive ? 'text-blue-900' : 'text-slate-700'}">${client.name}</div>
+                            <div class="text-xs text-slate-500 uppercase">Nasc: ${formatDate(client.dob)}</div>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function renderDetails(id) {
+            selectedClientId = id;
+            const client = clients.find(c => String(c.id) === String(id));
+            if (!client) return;
+            ensureClientShape(client);
+
+            document.getElementById('client-detail-view').classList.remove('hidden');
+            document.getElementById('empty-state').classList.add('hidden');
+            
+            const content = document.getElementById('detail-content');
+            content.innerHTML = `
+                <div class="border-b border-slate-100 pb-6 mb-8">
+                    <div class="flex flex-col md:flex-row md:items-start justify-between gap-6">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-16 h-16 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl font-bold shadow-lg">
+                                ${client.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                                <h1 class="text-3xl font-bold text-slate-900 leading-tight">${client.name}</h1>
+                                <div class="text-sm text-slate-500"><i class="fas fa-calendar-alt mr-2"></i>Data de Nascimento: ${formatDate(client.dob)}</div>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="openClientModal('${client.id}')" class="p-2 px-4 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition text-sm font-semibold">
+                                <i class="fas fa-edit mr-2"></i>Editar
+                            </button>
+                            <button onclick="event.stopPropagation(); deleteClient(event, '${client.id}');" class="p-2 px-4 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition text-sm font-semibold">
+                                <i class="fas fa-trash mr-2"></i>Eliminar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mt-8">
+                        <button onclick="openRecordModal('receitas', '${client.id}')" class="flex-1 bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:bg-emerald-700 transition flex items-center justify-center">
+                            <i class="fas fa-plus mr-2"></i> Receita
+                        </button>
+                        <button onclick="openRecordModal('exames', '${client.id}')" class="flex-1 bg-amber-500 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:bg-amber-600 transition flex items-center justify-center">
+                            <i class="fas fa-plus mr-2"></i> Exame
+                        </button>
+                        <button onclick="openRecordModal('notas', '${client.id}')" class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:bg-indigo-700 transition flex items-center justify-center">
+                            <i class="fas fa-plus mr-2"></i> Nota
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-100 rounded-2xl p-4 mb-8">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Agendamentos</h4>
+                        </div>
+                        <button onclick="openAppointmentModal('${client.id}')" class="text-xs bg-emerald-600 text-white px-3 py-2 rounded-lg font-semibold hover:bg-emerald-700 transition">
+                            <i class="fas fa-calendar-plus mr-1"></i> Novo
+                        </button>
+                    </div>
+                    <div>${renderAppointmentList(client)}</div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="space-y-4">
+                        <h4 class="font-bold text-slate-400 uppercase text-[10px] tracking-widest flex items-center"><span class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></span>Receitas</h4>
+                        <div class="grid grid-cols-1 gap-3">${renderRecordList(client, 'receitas', 'border-emerald-100 bg-emerald-50/30')}</div>
+                    </div>
+                    <div class="space-y-4">
+                        <h4 class="font-bold text-slate-400 uppercase text-[10px] tracking-widest flex items-center"><span class="w-2 h-2 rounded-full bg-amber-500 mr-2"></span>Exames</h4>
+                        <div class="grid grid-cols-1 gap-3">${renderRecordList(client, 'exames', 'border-amber-100 bg-amber-50/30')}</div>
+                    </div>
+                    <div class="space-y-4">
+                        <h4 class="font-bold text-slate-400 uppercase text-[10px] tracking-widest flex items-center"><span class="w-2 h-2 rounded-full bg-indigo-500 mr-2"></span>Notas</h4>
+                        <div class="grid grid-cols-1 gap-3">${renderRecordList(client, 'notas', 'border-indigo-100 bg-indigo-50/30')}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRecordList(client, type, extraClasses) {
+            const records = client.records[type];
+            if (!records || records.length === 0) return '<div class="text-center py-6 border-2 border-dashed border-slate-100 rounded-xl text-slate-300 text-xs italic">Sem registos</div>';
+
+            return records.map(r => {
+                let dateDisplay = formatDate(r.date);
+                let laboratoryDisplay = '';
+                    let doctorDisplay = '';
+                
+                if (type === 'exames' && r.laboratory) {
+                    laboratoryDisplay = `<div class="text-[10px] font-bold text-purple-600 mb-1 uppercase">🔬 ${r.laboratory}</div>`;
+                }
+                    if ((type === 'receitas' || type === 'exames') && r.doctor) {
+                        doctorDisplay = `<div class="text-[11px] font-semibold text-slate-600 mb-1 uppercase">👨‍⚕️ ${r.doctor}</div>`;
+                    }
+                
+                return `
+                    <div onclick="openRecordModal('${type}', '${client.id}', '${r.id}')" class="${extraClasses} record-card p-4 rounded-xl border cursor-pointer transition-all">
+                        <div class="text-[10px] font-bold text-slate-400 mb-1 uppercase">📅 ${dateDisplay}</div>
+                        ${laboratoryDisplay}
+                        ${doctorDisplay}
+                        <div class="font-bold text-slate-800 text-sm mb-1 truncate">${r.title}</div>
+                        <div class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${r.desc}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAppointmentList(client) {
+            ensureClientShape(client);
+            if (!client.appointments || client.appointments.length === 0) {
+                return '<div class="text-center py-4 text-slate-400 text-sm italic">Sem agendamentos.</div>';
+            }
+
+            const urgencyBadge = (urgency) => {
+                if (urgency === 'urgente') return '<span class="text-[10px] px-2 py-1 rounded-full bg-red-100 text-red-600 font-bold uppercase">Urgente</span>';
+                return '<span class="text-[10px] px-2 py-1 rounded-full bg-emerald-100 text-emerald-600 font-bold uppercase">Normal</span>';
+            };
+
+            return client.appointments
+                .slice()
+                .sort((a, b) => new Date(a.date) - new Date(b.date))
+                .map(appt => {
+                    let unitDisplay = '';
+                    if (appt.unit) {
+                        unitDisplay = `<div class="text-[10px] font-bold text-blue-600 mb-1 uppercase">🏥 ${appt.unit}</div>`;
+                    }
+                    return `
+                    <div class="p-4 bg-white border border-slate-100 rounded-xl shadow-sm mb-3 ${appt.completed ? 'border-emerald-200 bg-emerald-50/60' : ''}">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-2">
+                                <i class="fas fa-calendar-day text-emerald-500"></i>
+                                <span class="font-bold text-slate-800 text-sm">${formatDate(appt.date)}</span>
+                            </div>
+                            <div class="flex gap-2 items-center">
+                                ${appt.completed ? '<span class="text-[10px] px-2 py-1 rounded-full bg-emerald-200 text-emerald-700 font-bold uppercase flex items-center gap-1"><i class="fas fa-check"></i> Concluído</span>' : ''}
+                                ${urgencyBadge(appt.urgency)}
+                            </div>
+                        </div>
+                        ${unitDisplay}
+                        <div class="text-xs leading-relaxed mb-3 ${appt.completed ? 'line-through text-slate-400' : 'text-slate-600'}">${appt.desc}</div>
+                        ${appt.seguros && appt.seguros.length > 0 ? `<div class="text-xs text-green-600 mb-2"><i class="fas fa-shield-alt mr-1"></i>Seguros: ${appt.seguros.join(', ')}</div>` : ''}
+                        <div class="flex gap-2 text-xs flex-wrap">
+                            <button onclick="toggleAppointmentCompletion('${appt.clientId}', '${appt.id}')" class="px-3 py-2 rounded-lg font-semibold transition ${appt.completed ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+                                ${appt.completed ? 'Incompleta' : 'Concluído'}
+                            </button>
+                            <button onclick="openAppointmentModal('${appt.clientId}', '${appt.id}')" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200 transition">Editar</button>
+                            <button onclick="deleteAppointment('${appt.clientId}', '${appt.id}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 font-semibold hover:bg-red-100 transition">Eliminar</button>
+                        </div>
+                    </div>
+                `;
+                })
+                .join('');
+        }
+
+        // Função helper para garantir que os eventos de eliminar funcionam
+        function setupDeleteRecordButton() {
+            const btnDelete = document.getElementById('btn-delete-record');
+            if (btnDelete && !btnDelete.hasAttribute('data-setup')) {
+                btnDelete.setAttribute('data-setup', 'true');
+                btnDelete.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const type = document.getElementById('record-type').value;
+                    const clientId = document.getElementById('record-client-id').value;
+                    const recordId = document.getElementById('record-id').value;
+                    
+                    if (type && clientId && recordId) {
+                        handleDeleteRecord(type, clientId, recordId);
+                    }
+                });
+            }
+        }
+
+        // Configurar o formulário de registos
+        document.getElementById('record-form').onsubmit = function(e) {
+            e.preventDefault();
+            saveRecord(e);
+        };
+
+        // Configurar o formulário de agendamentos
+        document.getElementById('appointment-form').onsubmit = function(e) {
+            e.preventDefault();
+            saveAppointment(e);
+        };
+        const btnDeleteAppt = document.getElementById('btn-delete-appointment');
+        if (btnDeleteAppt) {
+            btnDeleteAppt.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const clientId = document.getElementById('appointment-client').value;
+                const apptId = document.getElementById('appointment-id').value;
+                if (clientId && apptId) deleteAppointment(clientId, apptId);
+            });
+        }
+
+        // --- Init ---
+        window.onload = () => {
+            const dateDisplay = document.getElementById('current-date');
+            if (dateDisplay) {
+                dateDisplay.innerText = new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+            }
+            clients = clients.map(ensureClientShape);
+            pruneOldCompletedAppointments();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+            renderClients();
+            updateAppointmentClientOptions();
+            updateUnitSelect();
+            updateLaboratorySelect();
+            setupDeleteRecordButton();
+        };
+
+    </script>
+</body>
+</html>
